@@ -7,6 +7,9 @@ const REFEICOES = [
   {id: 'lanche', nome: 'Lanche', kcal: 0.15, prot: 0.14},
   {id: 'jantar', nome: 'Jantar', kcal: 0.28, prot: 0.30}
 ];
+// Industrializados do cardápio, com os valores do rótulo por 100 g (mesmo formato de ALIMENTOS).
+const EXTRAS = [[9001, 'Pão tortilha Rap10 Fit', -1, 253, 7.1, 52, 2.1, 9.5, [['unidade', 33]]]];
+// Prato: [nome, itens, 'reserva' ou '', dica]
 const PRATOS = {
   cafe: [
     ['Pão integral com ovos e mamão', [[52, 50, 'C'], [488, 90, 'P'], [486, 70, 'P'], [226, 120, 'F']]],
@@ -39,28 +42,32 @@ const PRATOS = {
     ['Banana e mamão com linhaça', [[182, 75, 'C'], [226, 120, 'C'], [594, 5, 'G']], 'reserva']
   ],
   jantar: [
-    ['Frango, batata-doce e legumes', [[410, 110, 'P'], [88, 150, 'C'], [100, 100, 'F'], [109, 60, 'F'], [260, 4, 'G']]],
+    ['Frango, batata-doce e legumes', [[410, 110, 'P'], [88, 150, 'C'], [100, 100, 'F'], [109, 60, 'F'], [260, 4, 'G']], 'reserva'],
     ['Merluza, arroz integral e salada', [[301, 120, 'P'], [1, 110, 'C'], [79, 40, 'F'], [157, 100, 'F'], [260, 4, 'G']], 'reserva'],
-    ['Omelete com batata e couve-flor', [[488, 90, 'F'], [486, 100, 'P'], [91, 180, 'C'], [118, 100, 'F'], [260, 4, 'G']]],
-    ['Patinho, abóbora, arroz e couve', [[377, 90, 'P'], [3, 70, 'C'], [64, 100, 'F'], [116, 40, 'F']]],
+    ['Omelete com batata e couve-flor', [[488, 90, 'F'], [486, 100, 'P'], [91, 180, 'C'], [118, 100, 'F'], [260, 4, 'G']], 'reserva'],
+    ['Patinho, abóbora, arroz e couve', [[377, 90, 'P'], [3, 70, 'C'], [64, 100, 'F'], [116, 40, 'F']], 'reserva'],
     ['Sardinha assada, mandioca e salada', [[318, 100, 'P'], [129, 100, 'C'], [79, 40, 'F'], [157, 100, 'F'], [260, 4, 'G']], 'reserva'],
     ['Tofu com legumes e arroz integral', [[584, 200, 'P'], [1, 100, 'C'], [109, 60, 'F'], [100, 100, 'F'], [260, 4, 'G']], 'reserva'],
     ['Lentilha, arroz e abobrinha', [[577, 200, 'P'], [3, 80, 'C'], [70, 120, 'F'], [260, 4, 'G']], 'reserva'],
-    ['Frango moído, abóbora e arroz', [[408, 110, 'P'], [3, 90, 'C'], [64, 120, 'F'], [79, 40, 'F'], [260, 4, 'G']]],
-    ['Cuscuz com ovos e salada', [[533, 135, 'C'], [488, 90, 'P'], [486, 105, 'P'], [79, 40, 'F'], [157, 100, 'F']]]
+    ['Frango moído, abóbora e arroz', [[408, 110, 'P'], [3, 90, 'C'], [64, 120, 'F'], [79, 40, 'F'], [260, 4, 'G']], 'reserva'],
+    ['Cuscuz com ovos e salada', [[533, 135, 'C'], [488, 90, 'P'], [486, 105, 'P'], [79, 40, 'F'], [157, 100, 'F']]],
+    ['Rap10 com patinho moído e salada', [[9001, 66, 'C'], [377, 90, 'P'], [157, 80, 'F'], [79, 40, 'F'], [260, 4, 'G']], '', 'Para congelar: recheie com a carne já pronta e fria, sem a salada, enrole bem e guarde por até 1 mês. Na air fryer, direto do congelador, cerca de 12 minutos a 180 °C, virando na metade, até o meio ficar bem quente.'],
+    ['Rap10 com frango moído, ricota e tomate', [[9001, 66, 'C'], [408, 90, 'P'], [469, 35, 'F'], [157, 80, 'F']], '', 'Para congelar: recheie com a carne já pronta e fria, sem a salada, enrole bem e guarde por até 1 mês. Na air fryer, direto do congelador, cerca de 12 minutos a 180 °C, virando na metade, até o meio ficar bem quente.'],
+    ['Rap10 com ovos mexidos e ricota', [[9001, 66, 'C'], [488, 90, 'P'], [486, 70, 'P'], [469, 35, 'F'], [157, 50, 'F']]],
+    ['Pão com ovo e tomate', [[53, 50, 'C'], [488, 90, 'P'], [486, 70, 'P'], [157, 100, 'F']]]
   ]
 };
 // Nomes curtos dos alimentos usados no cardápio.
-const CURTO = {1: 'Arroz integral cozido', 3: 'Arroz branco cozido', 7: 'Aveia em flocos', 52: 'Pão de forma integral', 53: 'Pão francês', 64: 'Abóbora cabotiá cozida', 70: 'Abobrinha cozida', 79: 'Alface', 88: 'Batata-doce cozida', 91: 'Batata cozida', 100: 'Brócolis cozido', 109: 'Cenoura cozida', 116: 'Couve refogada', 118: 'Couve-flor cozida', 129: 'Mandioca cozida', 157: 'Tomate', 182: 'Banana-prata', 214: 'Laranja-pera', 222: 'Maçã', 226: 'Mamão papaia', 239: 'Morango', 260: 'Azeite de oliva', 301: 'Merluza assada', 318: 'Sardinha assada', 377: 'Patinho grelhado ou moído', 408: 'Peito de frango cozido, desfiado ou moído', 410: 'Peito de frango grelhado', 432: 'Lombo de porco assado', 449: 'Iogurte natural desnatado', 456: 'Leite em pó desnatado', 469: 'Ricota', 486: 'Clara de ovo cozida', 488: 'Ovo cozido', 533: 'Cuscuz de milho', 561: 'Feijão-carioca cozido', 563: 'Feijão-fradinho cozido', 567: 'Feijão-preto cozido', 577: 'Lentilha cozida', 584: 'Tofu', 588: 'Castanha-de-caju', 594: 'Linhaça'};
+const CURTO = {1: 'Arroz integral cozido', 3: 'Arroz branco cozido', 7: 'Aveia em flocos', 52: 'Pão de forma integral', 53: 'Pão francês', 64: 'Abóbora cabotiá cozida', 70: 'Abobrinha cozida', 79: 'Alface', 88: 'Batata-doce cozida', 91: 'Batata cozida', 100: 'Brócolis cozido', 109: 'Cenoura cozida', 116: 'Couve refogada', 118: 'Couve-flor cozida', 129: 'Mandioca cozida', 157: 'Tomate', 182: 'Banana-prata', 214: 'Laranja-pera', 222: 'Maçã', 226: 'Mamão papaia', 239: 'Morango', 260: 'Azeite de oliva', 301: 'Merluza assada', 318: 'Sardinha assada', 377: 'Patinho grelhado ou moído', 408: 'Peito de frango cozido, desfiado ou moído', 410: 'Peito de frango grelhado', 432: 'Lombo de porco assado', 449: 'Iogurte natural desnatado', 456: 'Leite em pó desnatado', 469: 'Ricota', 486: 'Clara de ovo cozida', 488: 'Ovo cozido', 533: 'Cuscuz de milho', 561: 'Feijão-carioca cozido', 563: 'Feijão-fradinho cozido', 567: 'Feijão-preto cozido', 577: 'Lentilha cozida', 584: 'Tofu', 588: 'Castanha-de-caju', 594: 'Linhaça', 9001: 'Rap10 Fit'};
 const EVITAR = {
   boi: ['Carne bovina', [377]], porco: ['Carne de porco', [432]], frango: ['Frango', [408, 410]], peixe: ['Peixe', [301, 318]],
-  ovo: ['Ovo', [486, 488]], leite: ['Leite e derivados', [449, 456, 469]], gluten: ['Glúten', [7, 52, 53]],
-  soja: ['Soja', [584]], castanha: ['Castanhas', [588]]
+  ovo: ['Ovo', [486, 488]], leite: ['Leite e derivados', [449, 456, 469, 9001]], gluten: ['Glúten', [7, 52, 53, 9001]],
+  soja: ['Soja', [584, 9001]], castanha: ['Castanhas', [588]]
 };
 // Alimentos que se servem em unidades: o ajuste anda de unidade em unidade.
-const PASSO = {52: 25, 53: 25, 488: 45, 486: 35, 182: 37.5, 456: 5, 7: 10, 469: 35, 260: 4, 594: 5, 588: 5};
+const PASSO = {9001: 33, 52: 25, 53: 25, 488: 45, 486: 35, 182: 37.5, 456: 5, 7: 10, 469: 35, 260: 4, 594: 5, 588: 5};
 // Porção máxima, para o prato continuar realista.
-const MAXIMO = {584: 300, 577: 300, 563: 200, 91: 350, 88: 300, 129: 220, 449: 300, 456: 40, 1: 250, 3: 250};
+const MAXIMO = {9001: 99, 584: 300, 577: 300, 563: 200, 91: 350, 88: 300, 129: 220, 449: 300, 456: 40, 1: 250, 3: 250};
 
 const permitidos = (ref, evita) => {
   const fora = new Set(evita.flatMap(k => EVITAR[k] ? EVITAR[k][1] : []));
@@ -75,7 +82,7 @@ const opcoes = (ref, evita) => { const l = permitidos(ref, evita); return [...l,
 // Escolhe as quantidades que mais se aproximam da fatia de energia, proteína e gordura desta refeição.
 // `lista` diz de onde vem o prato: o jantar pode repetir um prato do almoço, com a porção do jantar.
 function montar(ref, i, meta, achar, lista = ref) {
-  const r = REFEICOES.find(x => x.id === ref), [nome, itens] = PRATOS[lista][i];
+  const r = REFEICOES.find(x => x.id === ref), [nome, itens, , dica = ''] = PRATOS[lista][i];
   const alvo = {kcal: meta.kcal * r.kcal, p: meta.p * r.prot, g: meta.g * r.kcal};
   let melhor = null, nota = Infinity;
   for (let kp = 0.4; kp < 2.45; kp += 0.1) for (let kc = 0.3; kc < 2.75; kc += 0.1) for (let kg = 1; kg <= 3; kg++) {
@@ -87,7 +94,7 @@ function montar(ref, i, meta, achar, lista = ref) {
     const e = ((t.kcal - alvo.kcal) / alvo.kcal) ** 2 * 4 + ((t.p - alvo.p) / alvo.p) ** 2 + ((t.g - alvo.g) / alvo.g) ** 2 * 0.15;
     if (e < nota) { nota = e; melhor = itensG; }
   }
-  return {nome, itens: melhor};
+  return {nome, itens: melhor, dica};
 }
 
 // Prato da semana: o escolhido, se ainda for permitido; senão, um diferente a cada semana.
@@ -117,4 +124,4 @@ function medida(a, g) {
   return `${txt} ${nome.replace('de arroz (de servir)', 'de servir')}`;
 }
 
-if (typeof module !== 'undefined') module.exports = {REFEICOES, PRATOS, EVITAR, CURTO, permitidos, opcoes, pratoDaSemana, montar, medida};
+if (typeof module !== 'undefined') module.exports = {EXTRAS, REFEICOES, PRATOS, EVITAR, CURTO, permitidos, opcoes, pratoDaSemana, montar, medida};

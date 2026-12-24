@@ -14,14 +14,14 @@ const IC = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
-const PADRAO = {inicio: '2027-01-01', fimFoco: '2027-03-31', defFoco: 400, defCont: 250, prot: 2, gord: 0.8, evita: [], iguais: true, semana: SEMANA};
+const PADRAO = {inicio: '2027-01-01', fimFoco: '2027-03-31', defFoco: 400, defCont: 250, prot: 2, gord: 0.8, evita: [], iguais: false, semana: SEMANA};
 const DATA = /^\d{4}-\d\d-\d\d$/;
 const faixa = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) && n >= a && n <= b ? n : d; };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 // Só entram dados no formato esperado, venham do aparelho ou de uma cópia colada.
 function normaliza(e) {
   e = obj(e); const p = obj(e.perfil), c = obj(e.cfg), s = {perfil: null, cfg: {...PADRAO}, dias: {}, semanas: {}, pesos: {}, medidas: {}, alimentos: []};
-  s.cfg.iguais = c.iguais !== false;
+  s.cfg.iguais = c.iguais === true;
   if (/^[mh]$/.test(p.sexo) && DATA.test(p.nasc) && faixa(p.peso, 30, 300) && faixa(p.altura, 120, 230))
     s.perfil = {sexo: p.sexo, nasc: p.nasc, peso: +p.peso, altura: +p.altura, fator: faixa(p.fator, 1.2, 2, 1.55), alvo: faixa(p.alvo, 30, 300, null) || null, cuidado: !!p.cuidado};
   for (const k of ['inicio', 'fimFoco']) if (DATA.test(c[k])) s.cfg[k] = c[k];
@@ -47,7 +47,8 @@ let E, aba = 'hoje', dia = hoje(), ultimoHoje = dia, relogio;
 try { E = normaliza(JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch { E = normaliza({}); }
 const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch { avisa('Não consegui salvar neste aparelho'); } };
 const avisa = t => { $('#aviso').textContent = t; clearTimeout(relogio); relogio = setTimeout(() => $('#aviso').textContent = '', 2600); };
-const mapa = new Map(ALIMENTOS.map(a => [a[0], a]));
+const TODOS = [...EXTRAS, ...ALIMENTOS];
+const mapa = new Map(TODOS.map(a => [a[0], a]));
 const achar = id => mapa.get(id) || E.alimentos.find(a => a[0] === id);
 const nome = a => CURTO[a[0]] || a[1];
 const vazio = () => ({ref: {}, agua: 0, musc: false, cardio: false});
@@ -56,7 +57,8 @@ const mexe = d => E.dias[d] ||= vazio();
 const doDia = d => total(Object.values(ler(d).ref).flat(), achar);
 const plano = d => E.cfg.semana[deIso(d).getDay()];
 const semanaDe = d => { const s = soma(d, -((deIso(d).getDay() + 6) % 7)); return Array.from({length: 7}, (_, i) => soma(s, i)); };
-const numSemana = d => Math.floor(diasEntre(E.cfg.inicio, d) / 7) + 1;
+// A semana 1 começa na primeira segunda-feira a partir do início do plano.
+const numSemana = d => Math.floor(diasEntre(soma(E.cfg.inicio, (8 - deIso(E.cfg.inicio).getDay()) % 7), d) / 7) + 1;
 const FASE = {antes: 'Preparação', foco: 'Foco em emagrecimento', continuidade: 'Continuidade e definição'};
 
 // O cardápio vale de segunda a domingo. Com "iguais", o jantar repete o prato do almoço.
@@ -88,7 +90,7 @@ const TELAS = {
   hoje(m) {
     const t = doDia(dia), x = ler(dia), [tr, card] = plano(dia), sem = numSemana(dia);
     return [`${cabecaDia()}<div class="prato">${pratoSvg(t, m)}<div>${barra('Proteína', t.p, m.p)}${barra('Carbo', t.c, m.c)}${barra('Gordura', t.g, m.g)}${barra('Fibra', t.f, m.fibra[0])}</div></div>
-      <p class="sub" style="margin-top:14px">${FASE[m.fase]}${m.fase === 'antes' ? `: o foco começa em ${dataTxt(E.cfg.inicio, {day: 'numeric', month: 'long'})}` : `, semana ${sem}`}. Meta de ${nf(m.kcal)} kcal.</p>`,
+      <p class="sub" style="margin-top:14px">${FASE[m.fase]}${m.fase === 'antes' ? `: o foco começa em ${dataTxt(E.cfg.inicio, {day: 'numeric', month: 'long'})}` : sem < 1 ? '' : `, semana ${sem}`}. Meta de ${nf(m.kcal)} kcal.</p>`,
     `${avisos(m)}<section><h2>Treino</h2><ul class="lista">
       ${tr ? `<li><button class="lk" data-a="aba" data-v="treino"><b>${TREINOS[tr][0]}</b><small>Musculação, até 45 min</small></button>${tick('musc', x.musc, 'Musculação feita')}</li>` : ''}
       ${card ? `<li><span><b>Cardio</b><small>Corrida, bike ou caminhada, ${card} min</small></span>${tick('cardio', x.cardio, 'Cardio feito')}</li>` : ''}
@@ -106,11 +108,11 @@ const TELAS = {
     `<section class="nota"><h3>Cardápio da semana</h3><p class="sub">${dataTxt(semanaDe(dia)[0], {day: 'numeric', month: 'long'})} a ${dataTxt(semanaDe(dia)[6], {day: 'numeric', month: 'long'})}. Os mesmos pratos todos os dias; ao trocar um, muda a semana toda.</p><label class="chk"><input type="checkbox" id="iguais"${E.cfg.iguais ? ' checked' : ''}><span>Almoço e jantar iguais</span></label></section>` +
     REFEICOES.map(r => {
       const l = x.ref[r.id] || [], s = l.length ? null : sugestao(r.id, dia, m), v = total(l.length ? l : s.itens, achar);
-      return `<section><div class="lin"><h2>${r.nome}</h2><span class="num">${nf(v.kcal)} kcal</span></div><small>${l.length ? 'Registrado' : 'Sugestão: ' + s.nome}, ${nf(v.p)} g de proteína</small>
+      return `<section><div class="lin"><h2>${r.nome}</h2><span class="num">${nf(v.kcal)} kcal</span></div><small>${l.length ? 'Registrado' : 'Sugestão: ' + s.nome}, ${nf(v.p)} g de proteína</small>${s && s.dica ? `<details><summary>Como congelar e aquecer</summary><p class="sub">${s.dica}</p></details>` : ''}
         <ul class="lista">${(l.length ? l : s.itens).map((i, k) => { const a = achar(i.id) || [0, 'Alimento removido', 0, 0, 0, 0, 0, 0, []], md = medida(a, i.g), qt = `<small>${nf(i.g, i.g % 1 ? 1 : 0)} g${md ? `, cerca de ${md}` : ''}</small>`;
           return l.length ? `<li><button class="lk" data-a="editar" data-r="${r.id}" data-v="${k}">${esc(nome(a))}${qt}</button><span class="num">${nf(nutri(a, i.g).kcal)}</span><button class="ic" data-a="tirar" data-r="${r.id}" data-v="${k}" aria-label="Remover ${esc(nome(a))}">${ic('x')}</button></li>` : `<li><span>${esc(nome(a))}${qt}</span><span class="num">${nf(nutri(a, i.g).kcal)}</span></li>`; }).join('')}</ul>
         <div class="bts">${l.length ? '' : `<button class="btn p" data-a="comi" data-v="${r.id}">Comi isso</button><button class="btn" data-a="trocar" data-v="${r.id}">Trocar na semana</button>`}<button class="btn" data-a="buscar" data-v="${r.id}">${l.length ? 'Adicionar alimento' : 'Comi outra coisa'}</button></div></section>`; }).join('') +
-    '<section><p class="sub">Pesos dos alimentos já prontos. Dados: TACO, 4ª edição (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. Contagem de claras: cerca de 35 g cada. A TACO não traz frango moído nem patinho moído: o app usa os valores do peito cozido e do patinho grelhado. Se o frango moído da embalagem não for só peito, cadastre pelo rótulo.</p></section>'];
+    '<section><p class="sub">Pesos dos alimentos já prontos. Dados: TACO, 4ª edição (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. Contagem de claras: cerca de 35 g cada. A TACO não traz frango moído nem patinho moído: o app usa os valores do peito cozido e do patinho grelhado. Se o frango moído da embalagem não for só peito, cadastre pelo rótulo. Rap10 Fit: valores do rótulo.</p></section>'];
   },
   treino() {
     const [tr, card] = plano(dia), x = ler(dia), ds = semanaDe(dia), {tipo, corte} = semanaTreino(numSemana(dia));
@@ -118,12 +120,14 @@ const TELAS = {
     return [`${cabecaDia()}<h1 style="margin-top:14px">${fez} de ${prev} treinos na semana</h1><div class="semana">${ds.map(d => { const [a, b] = plano(d), y = ler(d);
       return `<button data-a="ver" data-v="${d}" aria-pressed="${d === dia}" aria-label="${DIAS[deIso(d).getDay()]}">${DIAS[deIso(d).getDay()].slice(0, 3)}<u>${a ? `<b class="${y.musc ? 'f' : ''}"></b>` : ''}${b ? `<b class="${y.cardio ? 'f' : ''}"></b>` : ''}</u></button>`; }).join('')}</div>`,
     `${tr ? `<section><div class="lin"><div><h2>${TREINOS[tr][0]}</h2><small>Cerca de ${duracao(tr, corte)} min com aquecimento</small></div>${tick('musc', x.musc, 'Musculação feita')}</div>
-      <p class="nota" style="margin-top:12px">${{retomada: 'Semana de retomada: uma série a menos e carga confortável, para voltar ao ritmo sem dor em excesso.', base: 'Semana de base: anote no Hevy a carga em que você faz o mínimo de repetições e ainda sobram 2. É dela que a progressão parte.', subir: 'Semana de progredir: em cada exercício, tente uma repetição a mais que da última vez. Chegou ao máximo em todas as séries, suba a carga.', leve: 'Semana leve: mesma carga, uma série a menos. Ela tira o cansaço acumulado para você voltar a progredir.'}[tipo]}</p>
+      <p class="nota" style="margin-top:12px">${{base: 'Semana de achar a carga: use uma em que o mínimo de repetições sai com esforço e ainda sobrariam 1 ou 2. Se passar do máximo com folga, está leve.', subir: 'Semana de progredir: em cada exercício, tente uma repetição a mais que da última vez. Chegou ao máximo em todas as séries, suba a carga.', leve: 'Semana leve: mesma carga, uma série a menos. Ela tira o cansaço acumulado para você voltar a progredir.'}[tipo]}</p>
       <ul class="lista">${TREINOS[tr][1].map(e => `<li><span><b>${e[0]}</b><small>Descanso de ${e[3]} s. Se a máquina estiver ocupada: ${e[4]}</small></span><span class="num">${Math.max(1, e[1] - corte)} × ${e[2]}</span></li>`).join('')}</ul>
       <div class="bts"><a class="btn" href="https://hevy.com/" target="_blank" rel="noopener">Registrar no Hevy</a></div></section>` : ''}
     ${card ? `<section><div class="lin"><div><h2>Cardio, ${card} min</h2><small>Ritmo em que você ainda consegue conversar</small></div>${tick('cardio', x.cardio, 'Cardio feito')}</div><div class="bts"><a class="btn" href="https://www.strava.com/" target="_blank" rel="noopener">Registrar no Strava</a></div></section>` : ''}
     ${!tr && !card ? '<section><h2>Dia de descanso</h2><p class="sub">Durma bem e, se quiser, faça uma caminhada leve.</p></section>' : ''}
-    <section><h2>Como evoluir</h2><details><summary>Quando aumentar a carga</summary><p class="sub">Quando fizer todas as séries no número máximo de repetições com boa execução, aumente a carga no menor passo disponível e volte ao número mínimo. Termine cada série com a sensação de que ainda faria mais uma ou duas.</p></details>
+    <section><h2>Como evoluir</h2><details><summary>Quando aumentar a carga</summary><p class="sub">Faça uma série leve de aquecimento e depois todas as séries com a mesma carga. Quando chegar ao máximo de repetições em todas elas, suba para a próxima carga da máquina e volte ao mínimo. Não passe do máximo: repetição de sobra é sinal de que já dá para subir.</p></details>
+      <details><summary>Se faltar um dia</summary><p class="sub">Siga a ordem de onde parou, sem pular treino. Se a semana ficar curta, corte o Corpo todo, que é o extra.</p></details>
+      <details><summary>Se você treina em mais de uma academia</summary><p class="sub">O mesmo número pesa diferente em cada máquina. Compare a carga só com a da mesma máquina e anote o lugar no Hevy.</p></details>
       <details><summary>Se a carga travar</summary><p class="sub">Travou é repetir a mesma carga e as mesmas repetições por 3 semanas. Confira nesta ordem: se você treinou todos os dias previstos, se descansou o tempo indicado entre as séries e se dormiu bem. Se está tudo certo, tire 10% da carga e suba de novo. Mantenha os mesmos exercícios pelo menos até a semana leve; trocar sempre esconde a progressão.</p></details>
       <details><summary>Se o treino cair no déficit</summary><p class="sub">Comendo menos, a carga sobe mais devagar, e isso é esperado. Manter a carga enquanto o peso cai já é um bom resultado. Se render menos por duas semanas seguidas, antecipe a semana leve.</p></details>
       <details><summary>Quando parar</summary><p class="sub">Pare o treino em caso de dor no peito, tontura, falta de ar fora do comum ou dor aguda, e procure atendimento.</p></details>
@@ -201,7 +205,7 @@ const abre = (titulo, corpo) => { dlg.innerHTML = `<div><div class="lin"><h2 id=
 const form = (id, corpo, botao) => `<form id="${id}" novalidate>${corpo}<p class="erro" role="alert" hidden></p><button class="btn p w" style="margin-top:18px">${botao}</button></form>`;
 const erro = (f, t) => { const e = f.querySelector('.erro'); e.textContent = t; e.hidden = false; };
 const plano0 = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const indice = ALIMENTOS.map(a => [a, plano0(a[1] + ' ' + (CURTO[a[0]] || ''))]);
+const indice = TODOS.map(a => [a, plano0(a[1] + ' ' + (CURTO[a[0]] || ''))]);
 let ctx = {};
 
 function busca(q) {

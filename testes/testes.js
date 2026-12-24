@@ -1,7 +1,7 @@
 // Rode com: node --test testes/testes.js
 const test = require('node:test'), ok = require('node:assert/strict');
 const {ALIMENTOS} = require('../docs/alimentos.js'), C = require('../docs/calc.js'), K = require('../docs/cardapio.js'), T = require('../docs/treino.js');
-const mapa = new Map(ALIMENTOS.map(a => [a[0], a])), achar = id => mapa.get(id);
+const mapa = new Map([...ALIMENTOS, ...K.EXTRAS].map(a => [a[0], a])), achar = id => mapa.get(id);
 const cfg = {inicio: '2027-01-01', fimFoco: '2027-03-31', defFoco: 400, defCont: 250, prot: 2, gord: 0.8};
 const P = (o = {}) => ({sexo: 'm', nasc: '1995-06-15', peso: 70, altura: 165, fator: 1.55, ...o});
 
@@ -55,7 +55,7 @@ test('prato da semana é estável, varia entre semanas e respeita restrições',
   ok.notEqual(K.pratoDaSemana('almoco', '2027-01-04', 1, ['boi']), 1);
   ok.ok(K.PRATOS.cafe[K.pratoDaSemana('cafe', '2025-01-06', undefined, [])]);
 });
-test('blocos de treino', () => ok.deepEqual([-1, 1, 2, 3, 4, 7, 8, 9, 14].map(n => T.semanaTreino(n).tipo), ['retomada', 'retomada', 'retomada', 'base', 'subir', 'subir', 'leve', 'base', 'leve']));
+test('blocos de treino', () => ok.deepEqual([-1, 0, 1, 2, 5, 6, 7, 12].map(n => T.semanaTreino(n).tipo), ['base', 'base', 'base', 'subir', 'subir', 'leve', 'base', 'leve']));
 test('peixe e porco ficam fora do rodízio, mas podem ser escolhidos', () => {
   for (const r of ['almoco', 'jantar']) for (const i of K.permitidos(r, [])) ok.ok(!K.PRATOS[r][i][1].some(x => [301, 318, 432].includes(x[0])));
   ok.equal(K.pratoDaSemana('almoco', '2027-01-04', 2, []), 2);
